@@ -1,0 +1,19 @@
+
+# Dependencies
+node_modules/
+api/node_modules/
+
+# Build files
+api/dist/
+api/coverage/
+
+# Environment variables
+api/.env
+.env
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
