@@ -9,6 +9,7 @@ import {
   IsDateString,
   MinLength,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 export class CreateBookDto {
@@ -30,7 +31,7 @@ export class CreateBookDto {
   isbn: string;
 
   @IsInt()
-  @IsPositive()
+  @Min(0)
   totalCopies: number;
 
   @IsInt()

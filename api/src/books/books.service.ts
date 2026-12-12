@@ -17,13 +17,13 @@ export class BooksService {
   // CREATE BOOK
   async create(createBookDto: CreateBookDto) {
     try {
-      const { totalCopies: _totalCopies, ...bookData } = createBookDto;
+      const { publishedAt, ...bookData } = createBookDto;
 
       return await this.prisma.book.create({
         data: {
           ...bookData,
-          publishedAt: bookData.publishedAt
-            ? new Date(bookData.publishedAt)
+          publishedAt: publishedAt
+            ? new Date(publishedAt)
             : undefined,
         },
         include: { genre: true },
@@ -120,15 +120,18 @@ export class BooksService {
     await this.findOne(id);
 
     try {
-      const { totalCopies: _totalCopies, ...bookData } = updateBookDto;
+      const { publishedAt, ...bookData } = updateBookDto;
 
       return await this.prisma.book.update({
         where: { id },
         data: {
           ...bookData,
-          publishedAt: bookData.publishedAt
-            ? new Date(bookData.publishedAt)
-            : undefined,
+          publishedAt:
+            publishedAt === undefined
+              ? undefined
+              : publishedAt
+                ? new Date(publishedAt)
+                : null,
         },
         include: { genre: true },
       });
