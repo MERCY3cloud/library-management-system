@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import BookGrid from '../components/BookGrid';
 import BookForm from '../components/BookForm';
+import Navbar from '../components/Navbar';
 import SearchBar from '../components/SearchBar';
 import { apiRequest, getApiErrorMessage } from '../api';
 
@@ -113,10 +114,7 @@ function HomePage() {
   return (
     <main className="page-container">
       <header className="hero-section">
-        <nav className="navbar">
-          <a href="/" className="brand">BOOKHAVEN<span>.</span></a>
-          <span className="nav-label">Your Library Catalog</span>
-        </nav>
+        <Navbar />
 
         <div className="hero-content">
           <p className="eyebrow">WELCOME TO YOUR LIBRARY</p>
