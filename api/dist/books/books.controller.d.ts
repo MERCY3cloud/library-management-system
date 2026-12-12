@@ -39,10 +39,10 @@ export declare class BooksController {
         reviews: {
             id: number;
             createdAt: Date;
+            userId: number;
+            bookId: number;
             rating: number;
             comment: string | null;
-            bookId: number;
-            userId: number;
         }[];
     } & {
         id: number;

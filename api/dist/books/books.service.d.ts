@@ -57,10 +57,10 @@ export declare class BooksService {
         reviews: {
             id: number;
             createdAt: Date;
+            userId: number;
+            bookId: number;
             rating: number;
             comment: string | null;
-            bookId: number;
-            userId: number;
         }[];
     } & {
         id: number;

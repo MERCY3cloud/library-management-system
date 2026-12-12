@@ -1,14 +1,51 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
+import {
+  authenticatedApiRequest,
+  getApiErrorMessage,
+} from '../api';
 
 function SpaceBookingPage() {
+  const [spaces, setSpaces] = useState([]);
+  const [loadingSpaces, setLoadingSpaces] = useState(true);
+  const [spaceError, setSpaceError] = useState('');
   const [values, setValues] = useState({
-    space: '',
+    spaceId: '',
     date: '',
     startTime: '',
     endTime: '',
   });
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadSpaces() {
+      try {
+        const result = await authenticatedApiRequest('/bookings/spaces', {
+          signal: controller.signal,
+        });
+        if (!Array.isArray(result)) {
+          throw new Error('The API returned an invalid spaces response.');
+        }
+        setSpaces(result);
+      } catch (requestError) {
+        if (requestError.name !== 'AbortError') {
+          setSpaceError(getApiErrorMessage(requestError));
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingSpaces(false);
+        }
+      }
+    }
+
+    loadSpaces();
+
+    return () => controller.abort();
+  }, []);
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -29,14 +66,37 @@ function SpaceBookingPage() {
       return;
     }
 
-    if (!values.space) {
-      setError('No space can be selected because the backend has no configured spaces.');
+    if (!values.spaceId) {
+      setError('Select a space before submitting the booking.');
       return;
     }
 
-    setError(
-      'Bookings are not available yet: the backend does not provide spaces or a booking endpoint.',
-    );
+    setSubmitting(true);
+    setError('');
+    setNotice('');
+
+    authenticatedApiRequest('/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        spaceId: Number(values.spaceId),
+        bookingDate: values.date,
+        startTime: values.startTime,
+        endTime: values.endTime,
+      }),
+    })
+      .then(() => {
+        setNotice('Booking request submitted.');
+        setValues((current) => ({
+          ...current,
+          startTime: '',
+          endTime: '',
+        }));
+      })
+      .catch((requestError) => {
+        setError(getApiErrorMessage(requestError));
+      })
+      .finally(() => setSubmitting(false));
   }
 
   return (
@@ -50,19 +110,31 @@ function SpaceBookingPage() {
       </header>
 
       <section className="auth-section">
-        <p className="booking-unavailable" role="status">
-          Space booking is not connected because the backend has no space data,
-          booking model, or booking API endpoint.
-        </p>
+        {spaceError && <p className="error-message" role="alert">{spaceError}</p>}
+        {!loadingSpaces && !spaceError && spaces.length === 0 && (
+          <p className="booking-unavailable" role="status">
+            No spaces are configured yet. A librarian can add spaces through
+            the administrative API.
+          </p>
+        )}
         <form className="auth-form" onSubmit={handleSubmit}>
           <label>
             Space
             <select
-              name="space"
-              value={values.space}
+              name="spaceId"
+              value={values.spaceId}
               onChange={updateField}
+              required
+              disabled={loadingSpaces || spaces.length === 0}
             >
-              <option value="">No spaces are configured</option>
+              <option value="">
+                {loadingSpaces ? 'Loading spaces...' : 'Select a space'}
+              </option>
+              {spaces.map((space) => (
+                <option key={space.id} value={space.id}>
+                  {space.name} (capacity {space.capacity})
+                </option>
+              ))}
             </select>
           </label>
           <label>
@@ -96,8 +168,13 @@ function SpaceBookingPage() {
             />
           </label>
           {error && <p className="error-message" role="alert">{error}</p>}
-          <button type="submit" className="action-button">
-            Request booking
+          {notice && <p className="success-message" role="status">{notice}</p>}
+          <button
+            type="submit"
+            className="action-button"
+            disabled={loadingSpaces || spaces.length === 0 || submitting}
+          >
+            {submitting ? 'Submitting...' : 'Request booking'}
           </button>
         </form>
       </section>

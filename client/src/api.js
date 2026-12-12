@@ -56,6 +56,18 @@ export async function apiRequest(path, options = {}) {
   return result;
 }
 
+export async function authenticatedApiRequest(path, options = {}) {
+  const token = localStorage.getItem('access_token');
+  if (!token) {
+    throw new ApiError('Please log in to continue.', 'auth', 401);
+  }
+
+  const headers = new Headers(options.headers);
+  headers.set('Authorization', `Bearer ${token}`);
+
+  return apiRequest(path, { ...options, headers });
+}
+
 export function getApiErrorMessage(error) {
   if (error instanceof ApiError) {
     return error.message;
